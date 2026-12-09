@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: interview_coach
+      POSTGRES_PASSWORD: interview_coach
+      POSTGRES_DB: interview_coach
+    ports:
+      - "5432:5432"
+    volumes:
+      - ic_pgdata:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg2://interview_coach:interview_coach@db:5432/interview_coach
+      JWT_SECRET: dev-only-change-me
+      # Optional: set LLM_API_KEY to enable AI scoring (see README).
+      LLM_API_KEY: ""
+      LLM_MODEL: gpt-4o-mini
+      LLM_BASE_URL: https://api.openai.com/v1
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  ic_pgdata:

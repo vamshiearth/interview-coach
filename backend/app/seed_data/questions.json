@@ -1,0 +1,469 @@
+[
+  {
+    "topic": "Java",
+    "difficulty": "easy",
+    "prompt": "How does HashMap work internally in Java?",
+    "rubric": [
+      {"point": "Keys are hashed and mapped to a bucket in an underlying array", "keywords": ["hash function", "bucket|buckets", "array", "index"]},
+      {"point": "Collisions are handled with a linked list in the bucket, treeified at scale", "keywords": ["collision|collisions", "linked list", "treeify|treeification|red-black tree", "threshold"]},
+      {"point": "Lookup uses hashCode first, then equals to find the exact key", "keywords": ["hashcode", "equals", "key comparison", "get|put"]},
+      {"point": "The map resizes and rehashes when the load factor is exceeded", "keywords": ["load factor", "resize|resizing|rehash", "capacity", "0.75"]},
+      {"point": "HashMap is not thread-safe and permits one null key", "keywords": ["not thread-safe|not synchronized", "null key", "null values", "concurrenthashmap"]}
+    ],
+    "model_answer": "A HashMap stores entries in an array of buckets. When I call put, it computes the key's hashCode, spreads the bits to reduce collisions, and uses that hash to pick a bucket index, roughly hash modulo capacity. Each bucket starts as a linked list of nodes holding the key, value, and hash. If several keys land in the same bucket, lookup walks that list and uses equals to find the exact key. When a bucket's list grows past a threshold, usually eight, and capacity is large enough, it treeifies into a red-black tree so worst-case lookup drops from O(n) to O(log n). When total size exceeds capacity times the load factor, default 0.75, the map doubles and rehashes. HashMap permits one null key and is not thread-safe."
+  },
+  {
+    "topic": "Java",
+    "difficulty": "easy",
+    "prompt": "What is the difference between == and equals() in Java, and how does autoboxing affect it?",
+    "rubric": [
+      {"point": "== compares references for objects and values for primitives", "keywords": ["reference|references", "primitive|primitives", "same object", "memory address"]},
+      {"point": "equals() compares logical content and is defined by the class", "keywords": ["equals", "logical equality|content", "override", "object class"]},
+      {"point": "Autoboxing converts primitives to wrapper objects automatically", "keywords": ["autoboxing", "wrapper", "integer", "unboxing"]},
+      {"point": "Small Integer values are cached, so == can misleadingly succeed", "keywords": ["integer cache", "-128", "127", "cached"]},
+      {"point": "Always use equals for wrapper and String value comparison", "keywords": ["use equals", "string", "value comparison", "null-safe|objects.equals"]}
+    ],
+    "model_answer": "For primitives, == compares the actual values. For objects, == compares references, so it asks whether two variables point to the same object in memory, not whether their contents match. equals() is the method for logical equality: Object's default implementation is just reference equality, but classes like String and the wrappers override it to compare content. Autoboxing is where this bites: the compiler silently converts an int to an Integer when an object is needed. Java caches Integer objects from -128 to 127, so two autoboxed 100s are literally the same cached object and == returns true, while two autoboxed 1000s are distinct objects and == returns false even though the values are equal. My rule is simple: use equals, or Objects.equals for null safety, whenever I compare wrappers or Strings by value."
+  },
+  {
+    "topic": "Java",
+    "difficulty": "medium",
+    "prompt": "Why is String immutable in Java, and what problems does that solve?",
+    "rubric": [
+      {"point": "The underlying character data cannot change after construction", "keywords": ["immutable", "final", "char array|character data", "no setters|no mutators"]},
+      {"point": "Immutability makes the String pool and interning safe", "keywords": ["string pool", "intern|interning", "shared", "literals"]},
+      {"point": "A stable cached hashCode makes Strings safe as HashMap keys", "keywords": ["hashcode", "cached", "hashmap key|map key", "hash"]},
+      {"point": "Immutability gives thread safety and security benefits", "keywords": ["thread-safe|thread safety", "security", "class loading|network", "parameters"]},
+      {"point": "Concatenation creates new objects, so builders are used in loops", "keywords": ["new object|new string", "stringbuilder", "stringbuffer", "concatenation|concat"]}
+    ],
+    "model_answer": "A String's character data is fixed at construction: the class is final, the backing storage is private and never exposed, and there are no mutator methods, so any operation that looks like modification actually returns a new String. That immutability enables the String pool, where literals are interned and safely shared by many references because nobody can change them underneath another user. It also means a String's hashCode can be computed once and cached, which is one reason Strings work so reliably as HashMap keys. Immutability gives thread safety for free, since shared Strings can be read concurrently without synchronization, and it has security value because values like class names, file paths, and network addresses cannot be altered after validation. The cost is garbage from repeated concatenation, which is why I use StringBuilder inside loops."
+  },
+  {
+    "topic": "Java",
+    "difficulty": "medium",
+    "prompt": "Explain generics type erasure and the PECS principle.",
+    "rubric": [
+      {"point": "Generic type information is erased at compile time for backward compatibility", "keywords": ["type erasure", "compile time|compile-time", "runtime", "bytecode"]},
+      {"point": "Erasure means no runtime type checks or generic array creation", "keywords": ["no reified|not reified", "cannot create|no generic array", "instanceof", "unchecked"]},
+      {"point": "Producer extends: a source you read from uses ? extends T", "keywords": ["producer extends", "? extends", "read", "pecs"]},
+      {"point": "Consumer super: a sink you write into uses ? super T", "keywords": ["consumer super", "? super", "write", "add"]},
+      {"point": "An extends wildcard cannot be safely added to except null", "keywords": ["cannot add|can't add", "null", "unknown type|capture", "compiler error"]}
+    ],
+    "model_answer": "Java generics are mostly a compile-time feature. The compiler checks type safety, then erases the type arguments, replacing them with their bounds, usually Object, and inserting casts. That was done for backward compatibility with pre-generics bytecode. Because of erasure, at runtime a List of String and a List of Integer look identical, I cannot use instanceof with a parameterized type, and I cannot create an array of a generic type. PECS, Producer Extends Consumer Super, tells me which wildcard to pick. If a collection is a producer that I only read T values from, I declare it as ? extends T; the compiler knows reads yield at least T, but it will not let me add anything except null because the exact captured type is unknown. If a collection is a consumer that I write T values into, I declare ? super T, so adds are safe and reads come back as Object."
+  },
+  {
+    "topic": "Java",
+    "difficulty": "hard",
+    "prompt": "How does ConcurrentHashMap achieve thread safety, and how is it different from a synchronized HashMap?",
+    "rubric": [
+      {"point": "Updates lock only a bucket or bin rather than the whole map", "keywords": ["bucket|bin", "fine-grained|bin-level", "lock striping|striped", "cas"]},
+      {"point": "Reads are largely lock-free using volatile visibility", "keywords": ["lock-free|without locking", "volatile", "visibility", "reads"]},
+      {"point": "Writes use CAS and synchronized blocks on the first node of a bin", "keywords": ["compare-and-swap|compare and swap|cas", "synchronized", "first node|bin head", "atomic"]},
+      {"point": "A synchronized map serializes all access on one lock", "keywords": ["single lock|one lock", "collections.synchronizedmap", "serializes|bottleneck", "whole map"]},
+      {"point": "ConcurrentHashMap disallows null keys and values", "keywords": ["null key", "null value|no nulls", "ambiguous", "not allowed|disallowed"]},
+      {"point": "Iteration is weakly consistent rather than fail-fast", "keywords": ["weakly consistent", "fail-fast", "concurrentmodificationexception", "iterator"]}
+    ],
+    "model_answer": "ConcurrentHashMap gets thread safety without locking the whole map. Conceptually it is still an array of bins, but reads are mostly lock-free: node fields are volatile, so a get sees the latest published value without acquiring a lock. For writes, if a bin is empty the thread installs the node with a compare-and-swap; if the bin is occupied it synchronizes only on the first node of that bin, so threads updating different bins proceed in parallel. Resizing is also cooperative, with multiple threads helping to transfer bins. Contrast that with Collections.synchronizedMap wrapping a HashMap, where every method takes one single lock and all access serializes, which becomes a bottleneck under contention. Two other differences matter: ConcurrentHashMap forbids null keys and values, because a null from get would be ambiguous in a concurrent setting, and its iterators are weakly consistent rather than fail-fast, tolerating concurrent modification instead of throwing."
+  },
+  {
+    "topic": "DSA",
+    "difficulty": "easy",
+    "prompt": "How would you solve the Two Sum problem, and what are the trade-offs between approaches?",
+    "rubric": [
+      {"point": "Brute force checks every pair in O(n squared) time", "keywords": ["brute force", "every pair", "o(n^2)|o(n squared)", "nested loops"]},
+      {"point": "A hash map stores values already seen and their indices", "keywords": ["hash map|hashmap", "seen", "index|indices", "store"]},
+      {"point": "For each value, look up the complement target minus value", "keywords": ["complement", "target minus", "lookup|look up", "target -"]},
+      {"point": "The map version runs in O(n) time with O(n) extra space", "keywords": ["o(n) time", "o(n) space", "single pass|one pass", "trade-off|tradeoff"]},
+      {"point": "Check the complement before inserting to avoid using an element twice", "keywords": ["before inserting|check first", "same element|itself", "duplicate", "edge case"]}
+    ],
+    "model_answer": "The brute-force answer checks every pair of elements, which is O(n squared) time and O(1) extra space, fine for tiny inputs but wasteful. The standard improvement is a single pass with a hash map. For each element I compute the complement, target minus the current value, and check whether that complement is already in the map. If it is, I have my pair: the stored index and the current index. If not, I insert the current value and its index and move on. Checking before inserting matters, because it prevents an element from pairing with itself when the complement equals the value. The map version runs in O(n) average time because hash lookups are near constant, at the cost of O(n) extra space. That time-for-space trade is almost always worth it, and the same seen-set pattern generalizes to many lookup problems."
+  },
+  {
+    "topic": "DSA",
+    "difficulty": "easy",
+    "prompt": "Explain binary search: when does it apply, and how do you avoid the classic bugs?",
+    "rubric": [
+      {"point": "Binary search requires a sorted or monotonic search space", "keywords": ["sorted", "monotonic", "ordered", "precondition"]},
+      {"point": "Each step halves the interval by comparing with the midpoint", "keywords": ["midpoint|mid", "half|halves|halving", "interval", "compare"]},
+      {"point": "It runs in O(log n) time and O(1) iterative space", "keywords": ["o(log n)", "logarithmic", "o(1) space", "iterative"]},
+      {"point": "Compute mid as lo plus half the range to avoid overflow", "keywords": ["overflow", "lo + (hi - lo) / 2|lo +", "mid calculation", "integer"]},
+      {"point": "Consistent inclusive or exclusive bounds prevent infinite loops", "keywords": ["inclusive|exclusive", "bounds|boundaries", "infinite loop", "lo = mid + 1|hi = mid - 1"]}
+    ],
+    "model_answer": "Binary search applies whenever the search space is sorted, or more generally monotonic, meaning once a predicate flips from false to true it stays true. I keep a low and high bound, compute the midpoint, compare it with the target, and discard the half that cannot contain the answer, so the interval halves every step and the running time is O(log n) with O(1) space iteratively. The classic bugs are all in the details. First, computing mid as (low plus high) divided by two can overflow for large integers, so I use low plus (high minus low) over two. Second, I must be consistent about whether my bounds are inclusive or exclusive and update them accordingly, typically low equals mid plus one or high equals mid minus one; updating to mid itself can loop forever. I also decide up front whether I want any match, the first occurrence, or the insertion point, because that changes the stopping condition."
+  },
+  {
+    "topic": "DSA",
+    "difficulty": "medium",
+    "prompt": "How does the sliding window technique work? Walk through finding the longest substring without repeating characters.",
+    "rubric": [
+      {"point": "Two pointers maintain a window that expands and contracts", "keywords": ["two pointers", "window", "expand", "contract|shrink"]},
+      {"point": "A set or frequency map tracks characters inside the window", "keywords": ["hash set|hashset|set", "frequency map|counts", "last seen|last index", "characters"]},
+      {"point": "On a duplicate, move the left pointer past the previous occurrence", "keywords": ["duplicate", "left pointer", "previous occurrence|last seen", "jump|move"]},
+      {"point": "Track the maximum window length as the right pointer advances", "keywords": ["maximum length|max length", "right pointer", "window size", "update"]},
+      {"point": "Each element enters and leaves once, giving O(n) time", "keywords": ["o(n)", "each element once", "amortized", "o(n) space|alphabet"]}
+    ],
+    "model_answer": "Sliding window maintains a contiguous range with two pointers and moves each pointer only forward, which is what makes it linear. For the longest substring without repeats, I expand the right pointer one character at a time and record each character's most recent index in a map. When the incoming character was last seen inside the current window, I jump the left pointer to just after that previous occurrence, which restores the no-repeat invariant in one step instead of shrinking character by character. After adjusting, the current window is valid, so I update my best answer with its length, right minus left plus one. Every character is processed a constant number of times, so the total is O(n) time and O(min(n, alphabet)) space. The pattern applies whenever a problem asks for the longest, shortest, or best subarray or substring satisfying a constraint that is monotonic as the window grows."
+  },
+  {
+    "topic": "DSA",
+    "difficulty": "medium",
+    "prompt": "When would you use BFS versus DFS on a tree or graph?",
+    "rubric": [
+      {"point": "BFS explores level by level using a queue", "keywords": ["level by level|level order", "queue", "breadth", "levels"]},
+      {"point": "DFS explores depth first using recursion or an explicit stack", "keywords": ["depth", "recursion|recursive", "stack", "backtrack|backtracking"]},
+      {"point": "BFS finds shortest path in unweighted graphs", "keywords": ["shortest path", "unweighted", "fewest edges", "nearest"]},
+      {"point": "DFS suits connectivity, cycles, topological order and exhaustive search", "keywords": ["connected components|connectivity", "cycle detection", "topological", "exhaustive"]},
+      {"point": "Both are O(V+E); space differs by frontier versus depth", "keywords": ["o(v+e)", "frontier|width", "depth", "visited set"]}
+    ],
+    "model_answer": "Both traversals visit every vertex and edge once, so both are O(V plus E) time, but they explore in different orders and that order decides the problem. BFS uses a queue and expands level by level, so the first time it reaches a node in an unweighted graph it has used the fewest edges, which makes it the right choice for shortest paths, nearest-target problems, and anything phrased in levels, like level-order traversal of a tree. DFS uses recursion or an explicit stack and follows one path as deep as it goes before backtracking, which suits connectivity and component counting, cycle detection, topological ordering, and exhaustive search problems like enumerating paths. Space also differs: BFS can hold an entire frontier, which is expensive on wide trees, while DFS holds only the current depth, though a skewed tree makes that O(n) too. On graphs, both need a visited set so cycles do not cause infinite loops."
+  },
+  {
+    "topic": "DSA",
+    "difficulty": "hard",
+    "prompt": "Explain your framework for solving dynamic programming problems, using an example.",
+    "rubric": [
+      {"point": "Define the state precisely: what dp index represents", "keywords": ["state", "dp[i]|subproblem", "definition|represents", "index"]},
+      {"point": "Write the recurrence relating a state to smaller subproblems", "keywords": ["recurrence|transition", "subproblems", "previous states", "choices"]},
+      {"point": "Identify base cases that anchor the recurrence", "keywords": ["base case|base cases", "initial", "boundary", "seed"]},
+      {"point": "Choose computation order: top-down memoization or bottom-up tabulation", "keywords": ["memoization|memoized", "top-down", "bottom-up|tabulation", "order"]},
+      {"point": "Overlapping subproblems and optimal substructure justify DP", "keywords": ["overlapping subproblems", "optimal substructure", "repeated work", "cache"]},
+      {"point": "State time and space complexity and possible space optimization", "keywords": ["complexity", "o(n)|o(n^2)", "rolling array|previous row", "space optimization"]}
+    ],
+    "model_answer": "I follow the same four steps every time. First, define the state in one sentence: for coin change, dp of amount x is the fewest coins needed to make exactly x. Second, write the recurrence from the choices: for each coin c not exceeding x, dp of x is one plus dp of x minus c, minimized over all coins. Third, set the base cases: dp of zero is zero, and unreachable amounts stay at infinity so they never win the minimum. Fourth, pick an evaluation order that respects dependencies: bottom-up from amount zero upward works because every transition looks at smaller amounts; a top-down recursion with memoization reaches the same values on demand. DP applies here because of overlapping subproblems, the same amounts recur constantly, and optimal substructure, an optimal solution contains optimal solutions to its sub-amounts. Complexity is O(amount times number of coins) time and O(amount) space, and I always state what the answer slot is, here dp of the target, or minus one if it stayed infinite."
+  },
+  {
+    "topic": "SQL",
+    "difficulty": "easy",
+    "prompt": "Explain the different types of JOINs and when you would use each.",
+    "rubric": [
+      {"point": "INNER JOIN returns only rows matching in both tables", "keywords": ["inner join", "matching rows", "both tables", "intersection"]},
+      {"point": "LEFT JOIN keeps all left rows, nulls for missing matches", "keywords": ["left join", "all rows|every row", "null", "unmatched"]},
+      {"point": "RIGHT JOIN is the mirror of LEFT; FULL JOIN keeps both sides", "keywords": ["right join", "full join|full outer", "both sides", "mirror"]},
+      {"point": "CROSS JOIN produces a cartesian product", "keywords": ["cross join", "cartesian product", "every combination", "multiplies"]},
+      {"point": "Choose the join by whether unmatched rows must survive", "keywords": ["unmatched rows", "optional relationship", "reporting", "anti-join|not exists"]}
+    ],
+    "model_answer": "An INNER JOIN returns only rows that match on the join condition in both tables, which is right when the relationship is mandatory, like orders joined to the customers who placed them. A LEFT JOIN returns every row from the left table and fills the right side with NULLs where there is no match, so it is the tool for questions like all customers and their orders, including customers who never ordered; filtering for a NULL right key turns it into an anti-join for finding missing relationships. RIGHT JOIN is the same idea mirrored, and in practice I rewrite it as a LEFT JOIN for readability. A FULL OUTER JOIN keeps unmatched rows from both sides, useful for reconciling two sources. A CROSS JOIN produces the cartesian product of both tables, every row paired with every row, which is occasionally wanted for generating combinations but is usually an accidental missing join condition."
+  },
+  {
+    "topic": "SQL",
+    "difficulty": "easy",
+    "prompt": "What is the difference between WHERE and HAVING, and how does GROUP BY fit in?",
+    "rubric": [
+      {"point": "WHERE filters individual rows before any grouping", "keywords": ["where", "before grouping", "individual rows|row-level", "filter"]},
+      {"point": "GROUP BY collapses rows into groups by key columns", "keywords": ["group by", "groups", "collapse|aggregates", "key columns"]},
+      {"point": "HAVING filters groups after aggregation", "keywords": ["having", "after aggregation|post-aggregation", "groups", "aggregate condition"]},
+      {"point": "Aggregate functions cannot appear in WHERE", "keywords": ["aggregate functions", "count|sum|avg", "cannot use|not allowed", "where clause"]},
+      {"point": "Logical order: FROM, WHERE, GROUP BY, HAVING, SELECT, ORDER BY", "keywords": ["logical order|evaluation order", "from", "order by", "sequence"]}
+    ],
+    "model_answer": "WHERE and HAVING filter at different stages of query processing. WHERE runs before grouping and filters individual rows, so a condition like status equals 'PAID' removes rows before any aggregation happens. GROUP BY then collapses the surviving rows into one group per combination of the grouped columns, and aggregate functions like COUNT and SUM are computed per group. HAVING runs after that aggregation and filters whole groups, for example keeping only customers whose total spend exceeds ten thousand. That staging is also why aggregate functions cannot appear in WHERE: at WHERE time no groups or aggregates exist yet. The logical evaluation order I keep in mind is FROM, then WHERE, GROUP BY, HAVING, SELECT, and finally ORDER BY. Practically, I push as much filtering into WHERE as possible because shrinking rows early makes the grouping work cheaper."
+  },
+  {
+    "topic": "SQL",
+    "difficulty": "medium",
+    "prompt": "What are window functions? Give examples using ROW_NUMBER and LAG.",
+    "rubric": [
+      {"point": "Window functions compute across related rows without collapsing them", "keywords": ["window function|window functions", "without collapsing|rows retained", "over", "related rows"]},
+      {"point": "PARTITION BY divides rows into windows; ORDER BY orders inside", "keywords": ["partition by", "order by", "window|partition", "within"]},
+      {"point": "ROW_NUMBER assigns a unique sequential rank per partition", "keywords": ["row_number", "unique|sequential", "rank", "per partition|per group"]},
+      {"point": "LAG accesses a value from a previous row in the window", "keywords": ["lag", "previous row", "offset", "compare"]},
+      {"point": "Typical uses: top-N per group and period-over-period comparison", "keywords": ["top-n|top n|latest per", "period-over-period|previous period", "deduplication|dedupe", "running total"]}
+    ],
+    "model_answer": "Window functions perform a calculation across a set of rows related to the current row, but unlike GROUP BY they do not collapse rows; every input row survives in the output with the computed value attached. The OVER clause defines the window: PARTITION BY splits rows into independent groups, and ORDER BY inside OVER orders rows within each partition. ROW_NUMBER assigns a unique sequential number per partition, so the classic top-N-per-group query numbers rows per customer ordered by date descending and then filters to row number at most three, something plain GROUP BY cannot express. LAG reaches back to a previous row in the window, so LAG of monthly revenue lets me compute month-over-month change on the same row. I reach for window functions for ranking, running totals, deduplication by keeping row number one, and period comparisons."
+  },
+  {
+    "topic": "SQL",
+    "difficulty": "medium",
+    "prompt": "How do B-tree indexes work, and when will the database not use an index?",
+    "rubric": [
+      {"point": "A B-tree keeps sorted keys with pointers to rows for range scans", "keywords": ["b-tree", "sorted", "range scan|range query", "pointers"]},
+      {"point": "Lookups descend the tree in logarithmic time", "keywords": ["o(log n)|logarithmic", "traverse|descend", "leaf", "depth"]},
+      {"point": "Functions or casts on the column defeat index use", "keywords": ["function on column|wrapping the column", "cast", "sargable", "lower(|date("]},
+      {"point": "Low selectivity or small tables make sequential scans cheaper", "keywords": ["low selectivity|low cardinality", "sequential scan|full scan", "small table", "planner|cost"]},
+      {"point": "Leading-wildcard LIKE and missing leftmost composite columns skip the index", "keywords": ["leading wildcard|like '%", "leftmost prefix|leftmost", "composite index", "column order"]},
+      {"point": "An index costs storage and write amplification", "keywords": ["write amplification|slower writes", "storage", "maintenance", "insert|update"]}
+    ],
+    "model_answer": "A B-tree index stores the indexed keys in sorted order in a balanced tree, with leaf nodes pointing to the table rows. Because keys are sorted, the database can descend the tree in logarithmic time for an equality lookup and can walk the leaves in order for a range scan, which is why B-trees serve equality, ranges, and ORDER BY on the same structure. The planner will still skip an index in several common situations. Wrapping the column in a function or cast, like LOWER of email, makes the stored keys unusable unless I build a matching expression index. A leading-wildcard LIKE cannot use the sorted order. In a composite index, skipping the leftmost column usually defeats it. And when a predicate matches a large fraction of a small table, a sequential scan is honestly cheaper. I confirm with EXPLAIN rather than guessing, and I remember indexes tax every write."
+  },
+  {
+    "topic": "SQL",
+    "difficulty": "hard",
+    "prompt": "Explain ACID, the isolation levels, and how MVCC helps concurrency.",
+    "rubric": [
+      {"point": "ACID: atomicity, consistency, isolation, durability defined", "keywords": ["atomicity", "consistency", "isolation", "durability"]},
+      {"point": "Read phenomena: dirty reads, non-repeatable reads, phantoms", "keywords": ["dirty read", "non-repeatable read", "phantom", "anomalies"]},
+      {"point": "Levels run read committed to serializable with strictness trade-offs", "keywords": ["read committed", "repeatable read", "serializable", "read uncommitted"]},
+      {"point": "MVCC keeps multiple row versions so readers do not block writers", "keywords": ["mvcc", "row versions|versions", "readers don't block|not block writers", "snapshot"]},
+      {"point": "Each transaction sees a snapshot as of its start under MVCC", "keywords": ["snapshot", "as of|consistent view", "transaction start", "visibility"]},
+      {"point": "PostgreSQL defaults to read committed; serializable costs retries", "keywords": ["postgresql|postgres", "default", "serialization failure|retry", "deadlock"]}
+    ],
+    "model_answer": "ACID is the transaction contract: atomicity means all or nothing, consistency means a transaction takes the database between valid states, isolation means concurrent transactions do not interfere, and durability means committed work survives a crash. Isolation is the one with levels, because full isolation costs concurrency. The anomalies being traded are dirty reads, reading uncommitted data; non-repeatable reads, the same row changing between reads; and phantoms, new rows appearing in a range. Levels climb from read uncommitted through read committed and repeatable read to serializable, each preventing more anomalies at more cost. MVCC is how PostgreSQL delivers this efficiently: instead of overwriting rows it writes new versions, and each transaction reads a snapshot of versions visible as of its start. Readers never block writers and writers never block readers; only write-write conflicts serialize. PostgreSQL defaults to read committed, and I only reach for serializable when an invariant spans rows, accepting that serialization failures must be retried."
+  },
+  {
+    "topic": "Spring Boot",
+    "difficulty": "easy",
+    "prompt": "What are Inversion of Control and Dependency Injection in Spring, and what is the bean lifecycle?",
+    "rubric": [
+      {"point": "IoC means the container creates and wires objects instead of the code doing it", "keywords": ["inversion of control|ioc", "container", "creates|manages", "new keyword"]},
+      {"point": "DI supplies dependencies, preferably via constructor injection", "keywords": ["dependency injection", "constructor injection", "dependencies", "interfaces"]},
+      {"point": "Beans are instantiated, populated, initialized, used, then destroyed", "keywords": ["instantiated", "initialized", "destroyed", "lifecycle"]},
+      {"point": "Post-processors and callbacks like @PostConstruct run during initialization", "keywords": ["@postconstruct", "beanpostprocessor|post-processor", "aware", "init"]},
+      {"point": "Default scope is singleton; other scopes change instance sharing", "keywords": ["singleton", "scope", "prototype", "request scope"]}
+    ],
+    "model_answer": "Inversion of Control means I hand the job of creating and wiring objects to the Spring container instead of calling new throughout my code. Dependency Injection is how the container does it: a class declares what it needs, ideally as constructor parameters typed to interfaces, and the container supplies the implementations. That makes components loosely coupled and easy to swap in tests with mocks or fakes. The bean lifecycle runs: the container instantiates the bean, injects its dependencies, invokes aware callbacks and BeanPostProcessors, runs initialization callbacks such as @PostConstruct, and the bean then serves requests until shutdown, when destruction callbacks like @PreDestroy run. By default a bean is a singleton, one instance per container, which is why injected beans must be stateless or thread-safe; other scopes like prototype or request create instances per use or per HTTP request."
+  },
+  {
+    "topic": "Spring Boot",
+    "difficulty": "easy",
+    "prompt": "How does Spring Boot auto-configuration work?",
+    "rubric": [
+      {"point": "Auto-configuration applies sensible default beans based on conditions", "keywords": ["auto-configuration", "default beans|defaults", "conditions", "opinionated"]},
+      {"point": "Starters pull in curated dependency sets that trigger configuration", "keywords": ["starter|starters", "dependencies", "classpath", "spring-boot-starter"]},
+      {"point": "@Conditional annotations gate configuration on classpath, beans, properties", "keywords": ["@conditional", "conditionalonclass", "conditionalonmissingbean", "conditionalonproperty"]},
+      {"point": "User-defined beans back off the auto-configured defaults", "keywords": ["back off|backs off", "user bean|custom bean", "override", "@conditionalonmissingbean"]},
+      {"point": "EnableAutoConfiguration and imports files register the candidates", "keywords": ["@enableautoconfiguration|@springbootapplication", "imports file|autoconfiguration.imports", "spring.factories", "registered"]}
+    ],
+    "model_answer": "Spring Boot auto-configuration is conditional default configuration. When the application starts, @SpringBootApplication enables auto-configuration, which loads candidate configuration classes listed in the AutoConfiguration.imports files of the starter jars on my classpath. Each candidate is gated by @Conditional annotations: ConditionalOnClass checks that a library is present, ConditionalOnProperty checks settings, and ConditionalOnMissingBean checks that I have not defined my own version. That last condition is the key design point: Boot backs off politely. If I add spring-boot-starter-web, I get a DispatcherServlet and an embedded server configured for me, but the moment I define my own bean of that type, Boot uses mine instead. Starters are just curated dependency bundles that make the right classes appear on the classpath. When behavior surprises me, I run with the conditions report or the debug flag to see exactly which conditions matched and which did not."
+  },
+  {
+    "topic": "Spring Boot",
+    "difficulty": "medium",
+    "prompt": "How does @Transactional work, and what do propagation levels control?",
+    "rubric": [
+      {"point": "A proxy intercepts the call and drives transaction boundaries", "keywords": ["proxy", "intercepts|interceptor", "aop", "boundary|boundaries"]},
+      {"point": "Commit on normal return; rollback on runtime exceptions by default", "keywords": ["commit", "rollback", "runtime exception|runtimeexception", "checked exception"]},
+      {"point": "Propagation decides joining an existing transaction versus starting new", "keywords": ["propagation", "join|joins", "existing transaction", "required"]},
+      {"point": "REQUIRES_NEW suspends the current transaction and runs independently", "keywords": ["requires_new", "suspends", "independent", "separate transaction"]},
+      {"point": "Self-invocation bypasses the proxy so the annotation is ignored", "keywords": ["self-invocation", "this.", "bypasses the proxy", "ignored"]}
+    ],
+    "model_answer": "@Transactional works through a proxy. Spring wraps the bean, the proxy begins a transaction before the method runs, commits when it returns normally, and rolls back if a runtime exception escapes; checked exceptions do not trigger rollback by default unless I configure rollbackFor. Propagation controls what happens when a transactional method calls another one. REQUIRED, the default, joins the caller's transaction if one exists and starts one otherwise, so everything commits or rolls back together. REQUIRES_NEW suspends the outer transaction and runs in its own, useful for things like audit writes that must survive an outer rollback, at the cost of a second connection. NESTED uses savepoints inside one transaction. The classic gotcha is self-invocation: calling a @Transactional method via this from the same bean bypasses the proxy entirely, so no transaction starts. That is why transactional methods should be called through another bean or the injected proxy."
+  },
+  {
+    "topic": "Spring Boot",
+    "difficulty": "medium",
+    "prompt": "What is the N+1 problem with JPA, and how do you fix lazy versus eager fetching issues?",
+    "rubric": [
+      {"point": "One query loads parents, then one extra query per child collection", "keywords": ["one query", "n+1|n plus one", "per child|per parent", "extra queries"]},
+      {"point": "Lazy loading triggers the extra queries on access, often in a loop", "keywords": ["lazy", "on access|when accessed", "loop", "proxy"]},
+      {"point": "Eager fetching loads associations immediately and can over-fetch", "keywords": ["eager", "immediately", "over-fetch|overfetch", "cartesian"]},
+      {"point": "JOIN FETCH or entity graphs load the association in the main query", "keywords": ["join fetch", "entity graph", "@entitygraph", "fetch join"]},
+      {"point": "Batch fetching and DTO projections reduce query count and payload", "keywords": ["batch size|@batchsize", "dto|projection", "hibernate", "tuning"]},
+      {"point": "LazyInitializationException occurs when accessing lazy data without a session", "keywords": ["lazyinitializationexception", "no session|closed session", "open-in-view", "detached"]}
+    ],
+    "model_answer": "The N+1 problem is a query-count explosion: one query loads a list of parents, and then the ORM issues one additional query per parent to load an associated collection, so a hundred parents cost a hundred and one queries. It usually appears with lazy fetching, where associations are proxies loaded on first access, and the access happens inside a loop or during serialization. Eager fetching is not a real fix; it loads everything immediately, often over-fetching and creating cartesian products with multiple collections. My fixes, in order: use JOIN FETCH in the query or an @EntityGraph when I know the view needs the association, which loads it in the same round trip; use Hibernate batch fetching so lazy loads happen in batches of, say, twenty; or project into DTOs so only needed columns move. I also keep associations lazy by default and fetch deliberately per use case. And if lazy data is touched after the session closes, that is the familiar LazyInitializationException, another sign the fetch plan was wrong."
+  },
+  {
+    "topic": "Spring Boot",
+    "difficulty": "hard",
+    "prompt": "How did you secure DealFlow, your Spring Boot CPQ approval platform, with Spring Security, JWT, and role-based access?",
+    "rubric": [
+      {"point": "Requests pass through the Spring Security filter chain before controllers", "keywords": ["filter chain", "security filter", "before|precedes", "authentication filter"]},
+      {"point": "A JWT filter validates the signed token and builds the authentication", "keywords": ["jwt", "signature|signed", "validates", "security context|securitycontextholder"]},
+      {"point": "Passwords are stored hashed with BCrypt, never in plain text", "keywords": ["bcrypt", "hashed|hashing", "salt", "plain text"]},
+      {"point": "RBAC restricts endpoints and actions across the five DealFlow roles", "keywords": ["rbac|role-based", "sales_rep", "sales_manager", "finance", "vp_sales", "cpq_admin"]},
+      {"point": "Authorization is enforced at method level as a second layer", "keywords": ["@preauthorize", "method security|method-level", "hasrole|hasauthority", "defense in depth"]},
+      {"point": "Stateless sessions fit token-based authentication", "keywords": ["stateless", "sessioncreationpolicy", "no session", "rest api"]}
+    ],
+    "model_answer": "In DealFlow I configured Spring Security as a stateless filter chain in front of the REST API. A custom JWT filter runs early in the chain: it reads the Authorization Bearer token, verifies the signature and expiry, extracts the user and their role, and places an Authentication into the SecurityContext so controllers never parse tokens themselves. Passwords are never stored or compared in plain text; they are hashed with BCrypt, which is salted and deliberately slow, and login checks the presented password against that hash. Authorization is role-based across the five roles in the system: SALES_REP, SALES_MANAGER, FINANCE, VP_SALES, and CPQ_ADMIN. URL rules give coarse control, and method-level checks with @PreAuthorize give the fine-grained rules, for example only FINANCE or VP_SALES may act at their approval stages, and only a SALES_REP who owns a draft may submit it. Denied requests get 401 when unauthenticated and 403 when authenticated but not allowed, which keeps the API contract clear."
+  },
+  {
+    "topic": "Kafka",
+    "difficulty": "easy",
+    "prompt": "Explain Kafka topics, partitions, offsets, and consumer groups.",
+    "rubric": [
+      {"point": "A topic is a named, append-only log of records", "keywords": ["topic", "append-only", "log", "records|events"]},
+      {"point": "Partitions split a topic for parallelism and ordering scope", "keywords": ["partition|partitions", "parallelism", "split", "throughput"]},
+      {"point": "An offset is a record's sequential position within a partition", "keywords": ["offset", "sequential|position", "per partition", "committed"]},
+      {"point": "A consumer group divides partitions among its members", "keywords": ["consumer group", "members|instances", "assign|assignment", "one consumer per partition"]},
+      {"point": "Consumers track progress by committing offsets", "keywords": ["commit", "progress", "resume", "rebalance"]}
+    ],
+    "model_answer": "A topic is a named, append-only log: producers append records and Kafka retains them for a configured time regardless of consumption. Each topic is split into partitions, which are the unit of parallelism: records are distributed across partitions, usually by key, and each partition is an ordered sequence. Within a partition every record gets an offset, its sequential position, and offsets are only meaningful per partition. Consumers organize into consumer groups; the group divides the partitions among its members so each partition is consumed by exactly one member of the group at a time, which is how consumption scales and why adding consumers beyond the partition count adds idle members. A consumer tracks progress by committing offsets, so after a restart or a rebalance it resumes where the group left off. Different groups read the same topic independently, each with its own offsets."
+  },
+  {
+    "topic": "Kafka",
+    "difficulty": "easy",
+    "prompt": "How is Kafka different from a traditional message queue like RabbitMQ?",
+    "rubric": [
+      {"point": "Kafka retains messages after consumption; queues usually delete them", "keywords": ["retention|retained", "after consumption", "delete", "replay"]},
+      {"point": "Kafka is a distributed log; a queue is a brokered delivery channel", "keywords": ["distributed log", "broker", "delivery", "push vs pull|pull-based"]},
+      {"point": "Consumers pull from Kafka and control their pace and offset", "keywords": ["pull", "offset", "pace|backpressure", "consumer controls"]},
+      {"point": "Kafka scales via partitions; queues route with exchanges and routing keys", "keywords": ["partitions", "exchange|exchanges", "routing key", "scaling"]},
+      {"point": "Kafka suits event streaming and replay; queues suit task distribution", "keywords": ["event streaming", "task queue|work queue", "event sourcing", "use case"]}
+    ],
+    "model_answer": "The core difference is the model. A traditional queue like RabbitMQ is a delivery channel: the broker pushes messages to consumers, tracks acknowledgements, and deletes a message once it is consumed, with exchanges and routing keys deciding who gets what. Kafka is a distributed, append-only log. Producers write records to topic partitions, and the records stay for the retention period whether or not anyone reads them. Consumers pull at their own pace and track their position with offsets, which means a consumer can replay history by resetting its offset, and multiple consumer groups can read the same stream independently for different purposes. That makes Kafka a natural fit for event streaming, event sourcing, and feeding several downstream systems, and it scales throughput by adding partitions. I would pick a classic queue for straightforward task distribution with complex routing to workers, and Kafka when the events themselves are a durable, reusable record."
+  },
+  {
+    "topic": "Kafka",
+    "difficulty": "medium",
+    "prompt": "What are Kafka's delivery semantics, and how do you build an idempotent consumer?",
+    "rubric": [
+      {"point": "At-most-once, at-least-once, and exactly-once defined by when offsets commit", "keywords": ["at-most-once", "at-least-once", "exactly-once", "offset commit|commit timing"]},
+      {"point": "At-least-once is the practical default, so duplicates must be expected", "keywords": ["duplicates", "default", "redelivery|re-delivery", "expect"]},
+      {"point": "An idempotent consumer deduplicates using a unique event or key identifier", "keywords": ["idempotent", "dedupe|deduplication", "unique id|event id", "processed keys"]},
+      {"point": "Processing and offset commit should be atomic or carefully ordered", "keywords": ["atomic", "commit after processing|process then commit", "transaction", "crash"]},
+      {"point": "Idempotent producers and transactions support end-to-end exactly-once in Kafka", "keywords": ["idempotent producer", "transactions|transactional", "enable.idempotence", "kafka-to-kafka"]}
+    ],
+    "model_answer": "Delivery semantics hinge on when offsets are committed relative to processing. Commit before processing and a crash loses the record: at-most-once. Commit after processing and a crash between processing and commit causes redelivery: at-least-once, which is the sane default for most systems. True exactly-once end to end is only achievable inside Kafka with idempotent producers and transactions, and even then it does not magically cover external side effects like sending an email. So I design consumers to be idempotent under at-least-once delivery. Each event carries a unique identifier, and the consumer records processed identifiers, or writes results keyed by that identifier with an upsert, in the same local transaction as the business update; a redelivered event then detects it was already applied and simply commits its offset. The rule I follow is: process, then commit, never the reverse, and make reprocessing harmless rather than trying to prevent redelivery."
+  },
+  {
+    "topic": "Kafka",
+    "difficulty": "medium",
+    "prompt": "How does Kafka guarantee ordering, and how do acks and retries affect reliability?",
+    "rubric": [
+      {"point": "Ordering is guaranteed only within a single partition", "keywords": ["per partition|within a partition", "ordering", "no global order", "single partition"]},
+      {"point": "Keying records sends same-key records to the same partition", "keywords": ["key", "same partition", "partitioner", "hash of key"]},
+      {"point": "acks levels trade durability against latency", "keywords": ["acks", "acks=0|acks=1", "acks=all", "leader"]},
+      {"point": "acks=all waits for in-sync replicas before confirming", "keywords": ["in-sync replicas|isr", "replicas", "min.insync.replicas", "durability"]},
+      {"point": "Retries with multiple in-flight requests can reorder records", "keywords": ["retries", "in-flight|max.in.flight", "reorder", "idempotent producer"]}
+    ],
+    "model_answer": "Kafka guarantees ordering only within a partition: offsets increase sequentially there, but there is no global order across partitions. So when order matters for an entity, I key its records consistently; the partitioner hashes the key, the same key always lands in the same partition, and that entity's events stay in order. On the producer side, the acks setting trades durability for latency. acks=0 does not wait for the broker at all, acks=1 waits for the leader to write the record, and acks=all waits until the in-sync replicas have it too, which combined with min.insync.replicas protects against leader loss. Retries complicate ordering: if the producer retries while several requests are in flight, a later batch can land before an earlier one. Enabling the idempotent producer fixes that by sequencing batches per partition, so I treat acks=all plus idempotence as my default reliability configuration."
+  },
+  {
+    "topic": "Kafka",
+    "difficulty": "hard",
+    "prompt": "Describe the event-driven audit pipeline you built for CloudPilot using Kafka. How did you keep Core reliable if the audit side failed?",
+    "rubric": [
+      {"point": "The Core service publishes audit events to Kafka as actions occur", "keywords": ["core service", "publishes", "audit events", "kafka"]},
+      {"point": "An independent Audit Service consumes events into a separate database", "keywords": ["audit service", "independent", "consumes", "separate database"]},
+      {"point": "Kafka decouples the services so audit outages do not stop Core", "keywords": ["decoupl|decoupling", "outage|down", "core continues|does not stop", "buffer"]},
+      {"point": "Events buffered in Kafka are consumed when the Audit Service recovers", "keywords": ["buffered|retained", "recover|recovers|back up", "catch up", "offset"]},
+      {"point": "Consumer lag is monitored to detect a falling-behind audit pipeline", "keywords": ["consumer lag", "monitor|alert", "falling behind", "metrics"]},
+      {"point": "Poison messages are routed aside, e.g. to a dead letter topic, not retried forever", "keywords": ["poison message", "dead letter|dlq|dlt", "retry", "skip"]}
+    ],
+    "model_answer": "In CloudPilot, auditing is deliberately not a synchronous call. When the Core service performs an action worth auditing, it publishes an audit event to a Kafka topic and moves on with serving the request. A completely independent Audit Service consumes those events and writes them into its own separate database, so the audit store can have its own schema, retention, and scaling. The decoupling is the reliability story: Kafka sits between the two as a durable buffer, so if the Audit Service or its database goes down, Core keeps working and events simply accumulate in the topic; when the audit side recovers, it consumes the backlog from its last committed offset and catches up. Operationally I would watch consumer lag as the health signal for that pipeline, alerting when it grows steadily. For a malformed event that can never be processed, the consumer should not retry forever and block the partition; after bounded retries it goes to a dead letter topic for inspection while the main flow continues."
+  },
+  {
+    "topic": "Redis",
+    "difficulty": "easy",
+    "prompt": "What data structures does Redis offer, and what is each one good for?",
+    "rubric": [
+      {"point": "Strings for cached values, counters, and simple locks", "keywords": ["strings", "counters|incr", "cached values", "simple"]},
+      {"point": "Hashes store fields of one object under a single key", "keywords": ["hash|hashes", "fields", "object", "single key"]},
+      {"point": "Lists and sets suit queues, timelines, and unique membership", "keywords": ["list|lists", "set|sets", "queue", "unique"]},
+      {"point": "Sorted sets rank members by score for leaderboards and rate windows", "keywords": ["sorted set|sorted sets", "score", "leaderboard", "ranking"]},
+      {"point": "All structures are in-memory with optional persistence", "keywords": ["in-memory", "persistence|rdb|aof", "memory", "fast"]}
+    ],
+    "model_answer": "Redis is a data-structure server, not just a string cache, and everything lives in memory, which is why reads are sub-millisecond. Strings are the basic unit and cover cached values, session tokens, and atomic counters via INCR. Hashes store field-value pairs under one key, a natural fit for a user profile or a cached database row where I may fetch single fields. Lists are ordered and work as simple queues or recent-item timelines with pushes and pops at either end. Sets hold unique unordered members, good for tags or tracking who liked a post, with fast membership checks and intersections. Sorted sets add a score per member, which powers leaderboards, priority queues, and sliding-window rate limiting. Beyond those I would mention bitmaps and HyperLogLog for compact analytics, and I always note Redis offers optional persistence with RDB snapshots or AOF, but its primary role is fast volatile data."
+  },
+  {
+    "topic": "Redis",
+    "difficulty": "easy",
+    "prompt": "Compare cache-aside with write-through caching. Which do you default to and why?",
+    "rubric": [
+      {"point": "Cache-aside: application checks cache, falls back to DB, then populates", "keywords": ["cache-aside|lazy loading", "cache miss", "database", "populate|fill"]},
+      {"point": "Write-through writes cache and database together on every write", "keywords": ["write-through", "every write|on write", "synchronously|together", "both"]},
+      {"point": "Cache-aside risks stale data unless writes invalidate or update", "keywords": ["stale", "invalidate|invalidation", "ttl", "delete on write"]},
+      {"point": "Write-through keeps cache fresh but adds write latency and unused data", "keywords": ["fresh|consistent", "write latency", "unused data|cold data", "cost"]},
+      {"point": "Cache-aside is the common default for read-heavy workloads", "keywords": ["read-heavy", "default", "resilient|cache failure", "only requested data"]}
+    ],
+    "model_answer": "With cache-aside, the application owns the logic: on a read it checks the cache first, and on a miss it reads the database, writes the value into the cache with a TTL, and returns it. On a write it updates the database and invalidates or deletes the cache key, which avoids stale overwrites. With write-through, every write goes to the cache and the database together, synchronously, so cached data is always fresh, but writes pay extra latency and the cache fills with data that may never be read. I default to cache-aside for read-heavy workloads for three reasons: it caches only data that is actually requested, it degrades gracefully because a dead cache just means slower database reads rather than failed requests, and it is simple to reason about. The weakness is staleness between a database write and invalidation, which I bound with TTLs and delete-on-write invalidation."
+  },
+  {
+    "topic": "Redis",
+    "difficulty": "medium",
+    "prompt": "How do TTLs and eviction policies (LRU, LFU) work in Redis, and how do you choose between them?",
+    "rubric": [
+      {"point": "TTL expires keys after a set time, lazily and via active sampling", "keywords": ["ttl", "expire", "lazy", "active expiration|sampling"]},
+      {"point": "maxmemory triggers eviction when memory is full", "keywords": ["maxmemory", "eviction|evict", "memory limit|full", "policy"]},
+      {"point": "LRU evicts the least recently used keys", "keywords": ["lru|least recently used", "recency", "approximate", "last access"]},
+      {"point": "LFU evicts the least frequently used keys using access counters", "keywords": ["lfu|least frequently used", "frequency|counter", "access count", "decay"]},
+      {"point": "Policies can be scoped to volatile TTL keys or all keys", "keywords": ["volatile", "allkeys", "noeviction", "scope"]},
+      {"point": "Choose LFU for skewed hot-key workloads, LRU for recency-driven ones", "keywords": ["hot key|hot keys", "skewed", "workload", "scan"]}
+    ],
+    "model_answer": "A TTL attaches an expiry time to a key. Redis removes expired keys two ways: lazily, when a key is accessed after its deadline, and actively, by periodically sampling keys with TTLs and deleting the expired ones, so memory is reclaimed even for keys nobody reads again. Separately, when Redis reaches its maxmemory limit, the configured eviction policy chooses victims. LRU evicts the least recently used keys, approximated by sampling rather than a perfect global list. LFU evicts the least frequently used, using decaying access counters, so a key hit a thousand times yesterday survives a one-off scan that would fool LRU. Policies come in volatile variants that only evict keys having a TTL, and allkeys variants that can evict anything, plus noeviction, which rejects writes instead. I pick LFU when a stable hot set dominates traffic, LRU when recency predicts reuse, and I always set TTLs on cache entries regardless."
+  },
+  {
+    "topic": "Redis",
+    "difficulty": "medium",
+    "prompt": "What is a cache stampede, and how do you prevent one?",
+    "rubric": [
+      {"point": "A hot key expires and many concurrent requests miss simultaneously", "keywords": ["hot key", "expires|expired", "concurrent|simultaneous", "miss|misses"]},
+      {"point": "All the misses hit the database at once and can overload it", "keywords": ["database", "overload|thundering herd", "spike", "at once"]},
+      {"point": "A lock or single-flight lets one request rebuild while others wait", "keywords": ["lock|mutex", "single-flight|single flight", "one request|single request", "rebuild"]},
+      {"point": "Serve stale data while refreshing asynchronously in the background", "keywords": ["stale", "asynchronous|background", "refresh ahead|refresh-ahead", "serve"]},
+      {"point": "TTL jitter spreads expirations so keys do not expire together", "keywords": ["jitter", "randomize|randomized", "spread", "synchronized expiry"]}
+    ],
+    "model_answer": "A cache stampede, also called a thundering herd, happens when a popular key expires and hundreds of concurrent requests all miss at the same moment, all query the database, and all try to repopulate the cache, so the database takes a synchronized spike exactly when it is least protected. I prevent it at a few levels. The strongest is single-flight behavior: the first request to miss takes a short-lived lock, or the application coalesces identical in-flight requests, and only that one rebuilds the value while the others wait briefly and then read the filled cache. A softer approach is serving stale data: keep a logical expiry inside the value, and when it passes, one request refreshes asynchronously while everyone else keeps serving the slightly stale copy. I also add jitter to TTLs so many keys created together do not expire together. Which I choose depends on how harmful staleness is versus how expensive the rebuild is."
+  },
+  {
+    "topic": "Redis",
+    "difficulty": "hard",
+    "prompt": "In CloudPilot you cached with Redis but had to survive Redis failing. How did you design that fallback, and what are the pitfalls of using Redis for distributed locks?",
+    "rubric": [
+      {"point": "Cache is an optimization layer; PostgreSQL remains the source of truth", "keywords": ["source of truth", "postgresql|postgres", "optimization", "cache layer"]},
+      {"point": "On Redis errors or timeouts, reads fall through to PostgreSQL", "keywords": ["fall back|fallback|falls through", "redis failure|redis down", "timeout", "postgresql"]},
+      {"point": "Failures are caught so cache errors never fail the user request", "keywords": ["catch|caught|try", "never fail|not fail", "graceful|degrade", "user request"]},
+      {"point": "Guard the fallback so a Redis outage does not overload the database", "keywords": ["overload|stampede", "circuit breaker", "guard|protect", "load"]},
+      {"point": "A naive SET NX lock can be released by the wrong owner or expire mid-work", "keywords": ["set nx", "lock", "expire mid|expires while", "wrong owner|another client"]},
+      {"point": "Safe unlock checks a unique token, ideally with a Lua script", "keywords": ["unique token", "lua", "compare and delete|check-and-delete", "fencing"]}
+    ],
+    "model_answer": "In CloudPilot I treated Redis strictly as an acceleration layer and PostgreSQL as the source of truth. Every cache access was wrapped so that a connection error or timeout was caught, logged, and treated like a cache miss: the request fell back to PostgreSQL and returned correct data, just slower. The user never saw an error because Redis was down. The risk in that design is the fallback itself: if Redis dies under load, suddenly every request hits the database, so I would protect it with short cache timeouts, a circuit breaker around Redis calls, and care about stampedes on recovery. On locks, Redis is where people get hurt. A SET with NX and an expiry gives you a lock, but if the holder pauses past its expiry, another client takes the lock and the first client can later delete a lock it no longer owns. The minimum safe pattern is a unique random token per lock holder and an atomic Lua check-and-delete on release, and for correctness-critical mutual exclusion I would still prefer a database or consensus-based mechanism over Redis."
+  },
+  {
+    "topic": "System Design",
+    "difficulty": "easy",
+    "prompt": "Explain the CAP theorem and how it influences real design choices.",
+    "rubric": [
+      {"point": "CAP covers consistency, availability, and partition tolerance", "keywords": ["consistency", "availability", "partition tolerance", "cap"]},
+      {"point": "During a network partition a system must choose consistency or availability", "keywords": ["network partition", "choose|trade-off", "during a partition", "cannot have both"]},
+      {"point": "Partitions are unavoidable in distributed systems, so P is not optional", "keywords": ["unavoidable|inevitable", "distributed", "not optional|must tolerate", "networks fail"]},
+      {"point": "CP systems reject or delay writes to stay consistent; AP systems diverge", "keywords": ["cp", "ap", "reject|refuse", "diverge|conflict"]},
+      {"point": "Without a partition, latency trades against consistency (PACELC idea)", "keywords": ["latency", "pacelc", "normal operation", "eventual consistency"]}
+    ],
+    "model_answer": "CAP says a distributed data system can deliver at most two of three properties at once: consistency, meaning every read sees the latest write; availability, meaning every request gets a non-error response; and partition tolerance, meaning the system keeps working when the network splits nodes into groups that cannot talk. The subtlety is that partition tolerance is not really optional, because networks do fail, so the real decision happens during a partition: either refuse or delay some operations to protect consistency, the CP choice, or keep answering and let replicas diverge and reconcile later, the AP choice with eventual consistency. Banking balances usually lean CP; a social feed leans AP. I also mention the extension people call PACELC: even when there is no partition, there is still a trade-off between latency and consistency, because replicating synchronously to be strongly consistent costs round trips on every write."
+  },
+  {
+    "topic": "System Design",
+    "difficulty": "easy",
+    "prompt": "How do horizontal scaling and load balancing work together?",
+    "rubric": [
+      {"point": "Horizontal scaling adds more identical stateless instances", "keywords": ["horizontal scaling|scale out", "more instances|more machines", "stateless", "identical"]},
+      {"point": "Vertical scaling makes one machine bigger and has hard limits", "keywords": ["vertical scaling|scale up", "bigger machine", "limits|ceiling", "single machine"]},
+      {"point": "A load balancer distributes requests across instances", "keywords": ["load balancer", "distributes|spreads", "requests", "instances"]},
+      {"point": "Health checks remove unhealthy instances from rotation", "keywords": ["health check|health checks", "unhealthy", "rotation", "remove"]},
+      {"point": "Algorithms include round robin and least connections; state must be externalized", "keywords": ["round robin", "least connections", "externalized|shared store", "session state"]}
+    ],
+    "model_answer": "Horizontal scaling means handling more load by adding more instances of the same service, as opposed to vertical scaling, which makes a single machine bigger and eventually hits hardware limits and a single point of failure. Scaling out only works if instances are effectively interchangeable, so I keep application servers stateless and push session and shared state into external stores like Redis or the database. The load balancer is the front door: it accepts incoming requests and distributes them across the healthy instances using an algorithm such as round robin, least connections, or consistent hashing when affinity matters. It runs health checks and automatically removes instances that fail them, which also enables rolling deploys, since I can drain one instance at a time. Layer 4 balancers work at the connection level and are fast; layer 7 balancers can route on paths and headers. The database usually becomes the next bottleneck, which leads to read replicas, caching, and eventually sharding."
+  },
+  {
+    "topic": "System Design",
+    "difficulty": "medium",
+    "prompt": "Design a URL shortener like bit.ly. Walk through the API, storage, and scaling.",
+    "rubric": [
+      {"point": "Core APIs: create a short code for a long URL, redirect from a code", "keywords": ["create|shorten", "redirect", "api", "long url"]},
+      {"point": "Short codes come from encoding an ID or hashing, in base62", "keywords": ["base62", "encoding|encode", "hash", "unique id"]},
+      {"point": "Storage is a simple key-value mapping from code to long URL", "keywords": ["key-value|key value", "mapping", "code to url", "database"]},
+      {"point": "Reads vastly outnumber writes, so redirects are cached aggressively", "keywords": ["read-heavy", "cache|caching", "redirect", "hot links"]},
+      {"point": "Redirect returns a 301 or 302 depending on analytics and caching needs", "keywords": ["301", "302", "analytics", "browser caching"]},
+      {"point": "Handle collisions, custom aliases, expiry, and abuse", "keywords": ["collision|collisions", "custom alias", "expiry|expire", "abuse|spam"]}
+    ],
+    "model_answer": "I would start with scope: two operations, shorten a long URL and redirect a short code back to it, and reads outnumber writes by roughly a hundred to one. The API is a POST that takes the long URL and returns a code, and a GET on the code that returns an HTTP redirect. For code generation I would take a unique numeric ID, from a database sequence or a distributed ID generator, and encode it in base62, using digits plus upper and lowercase letters; seven characters give over three trillion combinations, and encoding an ID avoids collisions by construction, unlike truncating a hash, which needs collision handling. Storage is just a mapping from code to long URL plus metadata like creator and expiry, which fits a relational table or a key-value store. Because redirects dominate, I cache hot mappings in Redis and at the edge. I would return 302 rather than 301 if click analytics matter, since 301 lets browsers bypass my servers. Finally I would add rate limiting and abuse checks on creation, and treat custom aliases as a uniqueness-constrained insert."
+  },
+  {
+    "topic": "System Design",
+    "difficulty": "medium",
+    "prompt": "Design a rate limiter for a public API. Which algorithm and architecture would you choose?",
+    "rubric": [
+      {"point": "Requirements: limit per user, key, or IP, with a clear rejection response", "keywords": ["per user|per key|per ip", "limit", "429", "rejection|reject"]},
+      {"point": "Token bucket allows bursts while bounding the average rate", "keywords": ["token bucket", "burst|bursts", "refill", "average rate"]},
+      {"point": "Fixed windows have boundary spikes; sliding windows fix that at a cost", "keywords": ["fixed window", "sliding window", "boundary", "spike"]},
+      {"point": "Counters live in Redis so all API instances share the limit state", "keywords": ["redis", "shared state|centralized", "counters", "instances"]},
+      {"point": "Limit checks must be atomic, via Lua or atomic increments", "keywords": ["atomic", "lua", "increment|incr", "race condition"]},
+      {"point": "Decide fail-open versus fail-closed when the limiter store is down", "keywords": ["fail-open|fail open", "fail-closed|fail closed", "limiter down|redis down", "policy"]}
+    ],
+    "model_answer": "First I would pin down the requirements: what identity is limited, per API key, user, or IP; what the limit and window are; and what the client sees when limited, which should be a 429 with a Retry-After header. For the algorithm I default to token bucket: a bucket holds tokens that refill at a steady rate, each request spends one, and a full bucket permits short bursts while the refill rate bounds the sustained average, which matches how real clients behave. Fixed window counters are simpler but allow a double burst across a window boundary; sliding window counters or logs remove that spike at extra storage cost. Architecturally, the counters cannot live in one API server's memory once the API scales out, so I keep them in Redis, keyed by identity and window, and I do the check-and-increment atomically, usually with a small Lua script, to avoid races between concurrent requests. I also decide the failure policy up front: fail open if availability matters more, fail closed for sensitive endpoints."
+  },
+  {
+    "topic": "System Design",
+    "difficulty": "hard",
+    "prompt": "Design a multi-tenant SaaS platform like CloudPilot. How do you isolate tenants and keep one tenant from hurting the others?",
+    "rubric": [
+      {"point": "Tenant identity comes from the authenticated server-side principal, never the client", "keywords": ["authenticated", "principal|server-side", "client-supplied|cannot override", "tenant context"]},
+      {"point": "Choose an isolation model: shared schema with tenant ID, schema per tenant, or DB per tenant", "keywords": ["shared schema", "tenant_id|tenant id", "schema per tenant", "database per tenant"]},
+      {"point": "Every query is scoped by tenant, enforced centrally rather than per query", "keywords": ["scoped|filter", "every query", "centrally|middleware|interceptor", "row-level"]},
+      {"point": "Noisy-neighbor protection via rate limits, quotas, and resource isolation", "keywords": ["noisy neighbor", "rate limit|rate limits", "quota|quotas", "isolation"]},
+      {"point": "Async and shared services like audit and caching must carry tenant context", "keywords": ["audit", "cache|caching", "async|events", "tenant context|carry"]},
+      {"point": "Trade-offs: cost and operational simplicity versus isolation strength", "keywords": ["cost", "operational|operations", "trade-off|tradeoff", "enterprise"]}
+    ],
+    "model_answer": "The foundational rule I used in CloudPilot is that tenant identity is derived from the authenticated server-side principal, never from anything the client sends; a client-supplied tenant ID in a header or body cannot override it, otherwise tenant isolation is just a suggestion. From that trusted context, every request is scoped: I favor a shared schema with a tenant_id column for cost and operational simplicity, with the tenant filter applied centrally, for example in middleware plus a data-layer interceptor, so no individual query can forget it. Database-per-tenant is stronger isolation but multiplies migrations and connection management, so I reserve it for enterprise tiers. Cross-tenant safety also means noisy-neighbor controls: per-tenant rate limits and quotas so one tenant's traffic cannot starve others. Shared infrastructure has to respect tenancy too: cache keys are namespaced per tenant, and asynchronous flows, like audit events published to Kafka and consumed by a separate service, carry the tenant context inside the event. Finally, backups, metrics, and admin tooling all need the same tenant discipline, tested with explicit cross-tenant access tests."
+  }
+]
