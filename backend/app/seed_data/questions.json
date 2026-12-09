@@ -466,4 +466,189 @@
     ],
     "model_answer": "The foundational rule I used in CloudPilot is that tenant identity is derived from the authenticated server-side principal, never from anything the client sends; a client-supplied tenant ID in a header or body cannot override it, otherwise tenant isolation is just a suggestion. From that trusted context, every request is scoped: I favor a shared schema with a tenant_id column for cost and operational simplicity, with the tenant filter applied centrally, for example in middleware plus a data-layer interceptor, so no individual query can forget it. Database-per-tenant is stronger isolation but multiplies migrations and connection management, so I reserve it for enterprise tiers. Cross-tenant safety also means noisy-neighbor controls: per-tenant rate limits and quotas so one tenant's traffic cannot starve others. Shared infrastructure has to respect tenancy too: cache keys are namespaced per tenant, and asynchronous flows, like audit events published to Kafka and consumed by a separate service, carry the tenant context inside the event. Finally, backups, metrics, and admin tooling all need the same tenant discipline, tested with explicit cross-tenant access tests."
   }
+,
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "Tell me about yourself.",
+    "rubric": [
+      {"point": "Opens with the current role: Software Engineer at VJ Creative Solutions, a remote role building a FastAPI platform", "keywords": ["vj creative solutions", "software engineer", "fastapi", "remote"]},
+      {"point": "Gives the core background: back end developer at JK Techno Hub building Java and Spring Boot APIs", "keywords": ["jk techno hub", "back end developer|backend developer", "spring boot", "java"]},
+      {"point": "Mentions the education: a master's / M.S. in Computer Science from UMass Boston", "keywords": ["master|m.s.", "umass boston", "computer science"]},
+      {"point": "Names the supporting stack: PostgreSQL, Kafka, Redis, Docker and Kubernetes", "keywords": ["postgresql", "kafka", "redis", "docker|kubernetes"]},
+      {"point": "Mentions personal projects such as DealFlow and CloudPilot as proof of initiative", "keywords": ["dealflow", "cloudpilot", "personal projects"]},
+      {"point": "Closes with what they are looking for: a backend or platform role where they can grow", "keywords": ["backend|platform", "looking for", "grow"]}
+    ],
+    "model_answer": "I'm a software engineer at VJ Creative Solutions, a remote role, where I build a FastAPI platform that converts uploaded documents into structured requirements, backed by PostgreSQL and pgvector for duplicate detection. My background is mainly backend: I spent three and a half years as a back end developer at JK Techno Hub in Noida, building high-traffic Java and Spring Boot REST APIs, adding JWT security with Spring Security, and replacing a batch process with a Kafka pipeline and Redis caching, all shipped with Docker and Kubernetes through GitHub Actions. I also hold a master's degree, an M.S. in Computer Science, from UMass Boston. Outside work I build personal projects like DealFlow and CloudPilot. I'm looking for a backend or platform role where I can grow on distributed systems and take on more ownership."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "Walk me through your background \u2014 how did you get into backend development?",
+    "rubric": [
+      {"point": "Starts from an engineering and computer science foundation that pointed toward backend", "keywords": ["engineering", "computer science", "degree"]},
+      {"point": "First role in 2020 at JK Techno Hub as a back end developer building REST APIs", "keywords": ["jk techno hub", "2020", "back end|backend", "rest apis"]},
+      {"point": "Learned in production through performance work: query profiling and indexing", "keywords": ["production", "query profiling", "index|indexes|indexing", "performance"]},
+      {"point": "Grew into security and events: JWT with Spring Security, Kafka and Redis", "keywords": ["kafka", "redis", "jwt", "spring security"]},
+      {"point": "The master's at UMass Boston deepened the theory and fundamentals", "keywords": ["umass boston", "master|m.s.", "theory|fundamentals"]},
+      {"point": "Now at VJ Creative Solutions working with FastAPI plus React and TypeScript, broadening beyond pure backend", "keywords": ["vj creative solutions", "fastapi", "react|typescript", "current role|now"]}
+    ],
+    "model_answer": "I started with an engineering degree in information technology, and the computer science subjects I enjoyed most were databases and operating systems, so backend was a natural fit. In 2020 I joined JK Techno Hub in Noida as a back end developer, building REST APIs in Java and Spring Boot for high-traffic services. Working in production taught me the most: I used query profiling and added the right index in the right places to improve performance, and over time I took on JWT authentication with Spring Security, plus a Kafka event pipeline with Redis caching that replaced a batch process. Later I did my master's at UMass Boston, which deepened the theory behind what I had practiced. Now, in my current role at VJ Creative Solutions, I work with FastAPI and with React and TypeScript dashboards, which has broadened me beyond pure backend."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "What is your greatest strength as a software engineer?",
+    "rubric": [
+      {"point": "Names one clear strength: systematic, step by step debugging of performance problems", "keywords": ["my strength", "debugging", "performance", "step by step"]},
+      {"point": "Backs it with a concrete example: query profiling and indexes improving response times at JK Techno Hub", "keywords": ["query profiling", "index|indexes", "response times", "jk techno hub"]},
+      {"point": "Describes the method: measure first, reproduce, change one thing at a time, verify", "keywords": ["measure|measured", "reproduce", "one thing at a time", "verify"]},
+      {"point": "Shows the same discipline in testing: more than 30 pytest tests keeping the platform reliable", "keywords": ["tests", "pytest", "30", "reliable"]},
+      {"point": "Ties it to team value: calm and dependable in production", "keywords": ["team", "calm", "production", "count on me|depend on me"]}
+    ],
+    "model_answer": "My strength is systematic debugging, especially performance problems in production systems. I work step by step: measure first, reproduce the issue, change one thing at a time, and verify the fix before moving on. At JK Techno Hub, some of our busiest Spring Boot endpoints were slow, so I used query profiling, found the expensive queries, and added the right indexes, and response times improved a lot for the people using them. The same habit shows up in testing: in my current role I have written more than 30 pytest tests, which keeps the platform reliable and catches regressions early. Teammates know the team can count on me to stay calm in a production incident and just work the problem."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "Tell me about a weakness of yours and what you are doing about it.",
+    "rubric": [
+      {"point": "Names a genuine, safe weakness: early on, jumping into code before writing the design down", "keywords": ["weakness", "jumping into code", "design", "early in my career"]},
+      {"point": "Gives a concrete consequence: a review changed the approach and caused rework", "keywords": ["rework", "for example", "review", "changed"]},
+      {"point": "States the improvement practice: a short design note written before coding", "keywords": ["design note", "before i code|before coding", "write|writing"]},
+      {"point": "Adds a second practice: sketching test cases first, close to tests first", "keywords": ["tests first", "test cases", "tests"]},
+      {"point": "Shows it is now a habit and actively seeks feedback on it", "keywords": ["habit", "feedback", "better", "reviews"]}
+    ],
+    "model_answer": "A real weakness, especially early in my career, was jumping into code before writing the design down. On one feature, for example, I started coding from a rough idea, and during review the approach changed, which meant rework for me and for my reviewer. Since then I have built a simple habit: before I code, I write a short design note covering the approach, the data changes, and the edge cases, and I sketch the test cases first, almost tests first, before the implementation. It takes a little time up front and saves much more later. I also actively ask for feedback in reviews on whether my designs are clear. I am noticeably better now, and that design note habit is just how I work."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "Why do you want to work in backend and platform engineering?",
+    "rubric": [
+      {"point": "Enjoys the behind the scenes problems: reliability and data at scale", "keywords": ["behind the scenes", "scale", "reliable|reliability", "data"]},
+      {"point": "It matches the track record: high-traffic REST APIs in Spring Boot at JK Techno Hub", "keywords": ["high-traffic", "rest apis", "jk techno hub", "spring boot"]},
+      {"point": "Loves the platform pieces: Kafka events and Redis caching", "keywords": ["kafka", "redis", "event|events", "caching"]},
+      {"point": "Values platform leverage: other teams build on it, including multi-tenant foundations", "keywords": ["other teams", "builds on|build on", "multi-tenant", "leverage"]},
+      {"point": "Personal project CloudPilot confirms the interest, with Docker and Kubernetes platform work", "keywords": ["cloudpilot", "personal project", "docker|kubernetes", "platform"]}
+    ],
+    "model_answer": "I like the problems that live behind the scenes: how a system stays fast and reliable as traffic and data grow, how it behaves at scale, and what happens when parts of it fail. That is the work I have done most: at JK Techno Hub I built high-traffic REST APIs in Spring Boot, and my favourite projects there were the platform pieces, a Kafka event pipeline and Redis caching that replaced a batch process other teams depended on. Platform work has real leverage: when the foundation improves, every team that builds on it moves faster. My personal project CloudPilot pushed me further that way, with multi-tenant design, a Kafka audit pipeline, Docker and Kubernetes. Backend and platform is simply where my experience and my curiosity line up."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "Why are you interested in joining a company like ours?",
+    "rubric": [
+      {"point": "Shows they researched the product and the problems it solves for its users", "keywords": ["your product", "researched", "users", "problems you solve"]},
+      {"point": "The work matches their background: backend services, Java and Spring Boot", "keywords": ["my background", "backend", "spring boot", "match"]},
+      {"point": "Cites the engineering culture: code review, testing and ownership", "keywords": ["engineering culture", "code review", "testing", "ownership"]},
+      {"point": "Sees room to grow, with challenges and mentorship", "keywords": ["grow", "learn", "mentorship", "challenges"]},
+      {"point": "Frames it as a genuine long-term fit with this team (customize the product and culture details to the company)", "keywords": ["long-term", "genuinely", "build", "team"]}
+    ],
+    "model_answer": "A few things came together for me. First, I researched your product and the problems you solve for your users, and it is a space I genuinely want to build in, with real users depending on the system every day. Second, the work itself is a strong match for my background: backend services, Java and Spring Boot, APIs and data, which is where my experience is deepest. Third, from everything I read, the engineering culture here values code review, testing, and real ownership, which is how I like to work. And finally, there is room to grow: new challenges, people to learn from, and mentorship as I take on bigger scope. I am looking for a long-term home, and this team feels like that fit."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "Where do you see yourself in three to five years?",
+    "rubric": [
+      {"point": "A stronger backend or platform engineer with deeper expertise in three to five years", "keywords": ["three to five years", "deeper", "backend|platform", "stronger"]},
+      {"point": "Owns services end to end, from design and architecture to production", "keywords": ["own", "end to end", "services", "design|architecture"]},
+      {"point": "Deeper in distributed systems, Kafka and event-driven reliability at scale", "keywords": ["distributed systems", "scale", "kafka", "event-driven"]},
+      {"point": "Contributes beyond own code: mentoring, code reviews, helping teammates", "keywords": ["mentoring", "reviews", "helping", "teammates"]},
+      {"point": "Grounded and stable: growing long-term with the same company and team", "keywords": ["same company", "growing with", "long-term", "team"]}
+    ],
+    "model_answer": "In three to five years, I see myself as a stronger backend and platform engineer with deeper expertise in distributed systems. I want to own services end to end, from design and architecture decisions through to reliability in production at scale, building on the kind of work I have done with Kafka and event-driven systems. I also want to contribute beyond my own code by then: mentoring newer engineers, doing thoughtful code reviews, and helping teammates grow. Ideally that is here, at the same company, growing with a team I know well. I am looking for a long-term place where the challenges keep getting bigger as I do."
+  },
+  {
+    "topic": "HR Introduction",
+    "difficulty": "easy",
+    "prompt": "How do you work in a team \u2014 for example, how do you handle code review feedback or a technical disagreement?",
+    "rubric": [
+      {"point": "Treats code review feedback as learning, never personal", "keywords": ["code review", "feedback", "learning", "never personal"]},
+      {"point": "First listens and asks questions to understand the reasoning before responding", "keywords": ["ask questions", "understand", "reasoning", "listen"]},
+      {"point": "Handles disagreement by discussing trade-offs with data or a concrete example", "keywords": ["disagreement", "trade-offs", "data", "example"]},
+      {"point": "Gives an example: a review discussion changed the approach on a design and saved rework", "keywords": ["for example", "review", "design", "changed the approach"]},
+      {"point": "Once the team decides, commits fully and supports the decision", "keywords": ["commit", "decision", "team", "support"]}
+    ],
+    "model_answer": "I treat code review as one of the best learning tools I have. Feedback on my code is never personal: a reviewer is looking at the code with fresh eyes, and most comments make the change better. My first move is to listen and ask questions so I understand the reasoning before I respond. When there is a real disagreement, I try to discuss the trade-offs openly and bring data or a small example rather than opinions, and I have changed my mind plenty of times when a reviewer's approach was cleaner. For example, a design discussion in review once changed the approach on a feature and saved us rework. And once the team makes a decision, I commit to it fully and support it, even if it was not my first choice."
+  },
+  {
+    "topic": "Closing",
+    "difficulty": "medium",
+    "prompt": "Why should we hire you?",
+    "rubric": [
+      {"point": "Leads with proven fit: four years of backend experience in Java and Spring Boot", "keywords": ["four years", "backend", "experience", "spring boot|java"]},
+      {"point": "Cites concrete results: performance work, and a Kafka pipeline with Redis caching replacing a batch process", "keywords": ["kafka", "redis", "batch process", "performance"]},
+      {"point": "Works end to end: APIs, data, tests, and delivery with Docker, Kubernetes and GitHub Actions", "keywords": ["end to end", "tests", "github actions", "docker|kubernetes"]},
+      {"point": "Learns quickly and builds beyond the job: FastAPI at work, DealFlow and CloudPilot as projects", "keywords": ["learn", "fastapi", "projects", "dealflow|cloudpilot"]},
+      {"point": "Closes on reliability: ownership, clear communication, a teammate the team can rely on", "keywords": ["ownership", "team", "reliable", "communicate"]}
+    ],
+    "model_answer": "You should hire me because my experience lines up directly with this role. I have four years of backend experience, mostly building Java and Spring Boot services: three and a half years at JK Techno Hub on high-traffic APIs, where I improved performance with query profiling and replaced a batch process with a Kafka pipeline and Redis caching. I work end to end: API design, PostgreSQL data modelling, tests, and delivery with Docker, Kubernetes, and GitHub Actions. I learn quickly, too: my current role has me building with FastAPI and pgvector, and my projects DealFlow and CloudPilot show I build complete systems on my own time. I communicate clearly, I take ownership, and the team gets someone reliable who finishes what they start."
+  },
+  {
+    "topic": "Closing",
+    "difficulty": "medium",
+    "prompt": "What are your salary expectations?",
+    "rubric": [
+      {"point": "Does not anchor on a specific number and stays flexible", "keywords": ["specific number", "flexible", "discuss", "open"]},
+      {"point": "Asks for market alignment for the role and location, within a fair range", "keywords": ["market", "role", "location", "range"]},
+      {"point": "Wants the full picture first: the scope of the role and the overall package including benefits", "keywords": ["scope", "responsibilities", "overall package", "benefits"]},
+      {"point": "States that fit and growth come first, ahead of money", "keywords": ["fit", "growth", "first", "team"]},
+      {"point": "Happy to discuss specifics once the scope is clear, during the process", "keywords": ["happy to discuss", "once", "process", "clear"]}
+    ],
+    "model_answer": "I do not have a specific number in mind at this stage, and I am flexible. What matters most to me is that the offer is aligned with the market for this role and location, and I would like to understand the full picture first: the scope and responsibilities of the role, and the overall package including benefits, before we talk numbers. Honestly, fit and growth come first for me: the right team and the right work matter more than squeezing the top of a range. Once the scope is clear, I am happy to discuss specifics, and I am confident we can land somewhere fair for both sides during the process."
+  },
+  {
+    "topic": "Closing",
+    "difficulty": "easy",
+    "prompt": "How soon could you start if you received an offer?",
+    "rubric": [
+      {"point": "States the notice period plainly: one to two weeks in the current role", "keywords": ["notice period", "one to two weeks|two weeks", "current role"]},
+      {"point": "Can start right after the notice period and is available then", "keywords": ["start", "right after", "available"]},
+      {"point": "Will use the notice period responsibly: wrap up work and a proper handover for the team", "keywords": ["handover", "responsibly", "team", "wrap up"]},
+      {"point": "Flexible on timing: can work with them if the timeline needs something sooner", "keywords": ["flexible", "sooner", "timeline", "work with you"]},
+      {"point": "Needs no long break and is excited and eager to start", "keywords": ["excited", "eager", "no long break"]}
+    ],
+    "model_answer": "I could start fairly quickly. My notice period in my current role is one to two weeks, and I am available to start right after that; I need no long break in between. I would use that notice period responsibly: wrap up my open work and do a proper handover so my team is not left stranded. If your timeline needs me a bit sooner, I am flexible and happy to work with you on timing where I can. Honestly, I am excited about the role and eager to get started, so the sooner we can make it work for both sides, the better."
+  },
+  {
+    "topic": "Closing",
+    "difficulty": "easy",
+    "prompt": "Are you open to relocating for this role?",
+    "rubric": [
+      {"point": "Answers with a clear yes: open to relocating anywhere in the US", "keywords": ["yes", "relocating|relocate", "anywhere in the us", "open to"]},
+      {"point": "Frames it positively: excited about a new city and a fresh start", "keywords": ["excited", "new city", "fresh start"]},
+      {"point": "Practical about it: nothing tying him down, can move on a normal offer timeline and be ready", "keywords": ["nothing tying", "timeline", "move", "ready"]},
+      {"point": "Has moved before: moved to Boston for the master's at UMass", "keywords": ["boston", "moved", "master|m.s.", "before"]},
+      {"point": "Moving to settle long-term and make it home, not a temporary stop", "keywords": ["long-term|long term", "settle", "home"]}
+    ],
+    "model_answer": "Yes, absolutely: I am open to relocating anywhere in the US for the right role. I actually see it as a positive: I am excited by the idea of a new city and a fresh start, and living somewhere new on my own is something I genuinely want. Practically, there is nothing tying me down, and no commitments that would slow a move, so I can relocate on a normal offer timeline and be ready to start. I have done a big move before: I moved to Boston for my master's at UMass, so I know what is involved. And I would be moving to settle in long-term and make it home, not as a temporary stop."
+  },
+  {
+    "topic": "Closing",
+    "difficulty": "easy",
+    "prompt": "Are you interviewing with other companies at the moment?",
+    "rubric": [
+      {"point": "Answers honestly: yes, in process with other companies", "keywords": ["honestly", "yes", "in process", "other companies"]},
+      {"point": "Does not use it as leverage and won't name names; it is genuine, not a tactic", "keywords": ["leverage", "won't name", "genuinely", "pressure"]},
+      {"point": "Says this role is a top choice, at the top of the list, for concrete reasons like the work and the team", "keywords": ["top of my list", "because", "team", "backend"]},
+      {"point": "Promises to keep them updated on timelines and any offer, and to stay transparent", "keywords": ["keep you updated", "timelines", "offer", "transparent"]},
+      {"point": "Will decide promptly and is serious about the right fit, not interviewing forever", "keywords": ["decide|decision", "promptly", "serious", "right fit"]}
+    ],
+    "model_answer": "Yes, honestly: I am in process with a few other companies at the moment, which I think is normal at this stage of a search. I am not using that as leverage, and I won't name names; it is simply where things stand, and there is no pressure tactic behind it. This role is genuinely at the top of my list, because the backend work and the team are exactly what I am looking for, and that is not something I say to every company. If my timelines change or an offer comes in elsewhere, I will keep you updated straight away; I would rather be transparent than surprise anyone. And when I decide, I will decide promptly: I am serious about finding the right fit, not interviewing forever."
+  },
+  {
+    "topic": "Closing",
+    "difficulty": "medium",
+    "prompt": "What questions do you have for us?",
+    "rubric": [
+      {"point": "Asks about the team: how it is structured, its size, and who they would work with and report to", "keywords": ["team", "structured|structure", "work with|report to", "size"]},
+      {"point": "Asks what success looks like in the first six months and what is expected", "keywords": ["success", "first six months", "expect", "delivered|deliver"]},
+      {"point": "Asks about the biggest technical challenges the team is working on", "keywords": ["technical challenges", "technical", "challenges", "working on"]},
+      {"point": "Asks about the roadmap: where the platform is heading over the next year and what is planned", "keywords": ["roadmap", "next year", "heading", "planned"]},
+      {"point": "Asks about on-call and mentorship for new engineers and how people grow", "keywords": ["on-call|on call", "mentorship", "new engineers", "grow"]}
+    ],
+    "model_answer": "Yes, I have a few. First, how is the team structured, what is the team size, and who would I work with day to day and report to? Second, what does success look like for this role in the first six months, and what would you expect me to have delivered by then? Third, what are the biggest technical challenges the team is working on right now? I would also love to hear about the roadmap: where is the platform heading over the next year, and what is planned that you are most excited about? And finally, how do on-call rotations work here, and is there mentorship for new engineers as they grow into the team?"
+  }
 ]

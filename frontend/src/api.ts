@@ -3,8 +3,13 @@ import type {
   AttemptListItem,
   AttemptResult,
   AuthResponse,
+  InterviewAnswerResult,
+  InterviewListItem,
+  InterviewState,
+  ProfileSummary,
   Progress,
   Question,
+  ResumeStatus,
   TopicSummary,
   User,
 } from "./types";
@@ -121,4 +126,97 @@ export function getAttempt(id: number): Promise<AttemptDetail> {
 
 export function getProgress(): Promise<Progress> {
   return request<Progress>("/api/progress");
+}
+
+export function startInterview(
+  mode: "full" | "single",
+  targetRound?: number,
+): Promise<InterviewState> {
+  return request<InterviewState>("/api/interviews", {
+    method: "POST",
+    body: JSON.stringify({ mode, target_round: targetRound ?? null }),
+  });
+}
+
+export function getInterview(id: number): Promise<InterviewState> {
+  return request<InterviewState>(`/api/interviews/${id}`);
+}
+
+export function answerInterview(
+  id: number,
+  questionId: number,
+  answerText: string,
+): Promise<InterviewAnswerResult> {
+  return request<InterviewAnswerResult>(`/api/interviews/${id}/answer`, {
+    method: "POST",
+    body: JSON.stringify({ question_id: questionId, answer_text: answerText }),
+  });
+}
+
+export function abandonInterview(id: number): Promise<InterviewState> {
+  return request<InterviewState>(`/api/interviews/${id}/abandon`, {
+    method: "POST",
+  });
+}
+
+export function listInterviews(): Promise<InterviewListItem[]> {
+  return request<InterviewListItem[]>("/api/interviews");
+}
+
+export function getProfileSummary(): Promise<ProfileSummary> {
+  return request<ProfileSummary>("/api/profile/summary");
+}
+
+async function parseErrorMessage(res: Response): Promise<string> {
+  let message = `Request failed (${res.status})`;
+  try {
+    const data = (await res.json()) as { detail?: unknown };
+    if (typeof data.detail === "string" && data.detail) {
+      message = data.detail;
+    } else if (Array.isArray(data.detail) && data.detail.length > 0) {
+      const first = data.detail[0] as { msg?: string };
+      if (first?.msg) message = first.msg;
+    }
+  } catch {
+    // keep the generic message
+  }
+  return message;
+}
+
+async function formDataRequest<T>(
+  path: string,
+  method: string,
+  formData: FormData,
+): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  // NOTE: do NOT set Content-Type here — the browser must set the
+  // multipart/form-data boundary itself for FormData uploads.
+  const res = await fetch(path, { method, headers, body: formData });
+
+  if (!res.ok) {
+    throw new ApiError(res.status, await parseErrorMessage(res));
+  }
+
+  return (await res.json()) as T;
+}
+
+export function getResumeStatus(): Promise<ResumeStatus> {
+  return request<ResumeStatus>("/api/profile/resume");
+}
+
+export function uploadResume(file: File): Promise<ResumeStatus> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return formDataRequest<ResumeStatus>("/api/profile/resume", "POST", formData);
+}
+
+export function deleteResume(): Promise<ResumeStatus> {
+  return request<ResumeStatus>("/api/profile/resume", {
+    method: "DELETE",
+  });
 }

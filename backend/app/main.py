@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, SessionLocal, engine
-from .routers import attempts, auth, progress, questions
+from .routers import attempts, auth, interviews, profile, progress, questions
 from .seed import seed_database
 
 
@@ -33,6 +33,8 @@ app.include_router(auth.router)
 app.include_router(questions.router)
 app.include_router(attempts.router)
 app.include_router(progress.router)
+app.include_router(interviews.router)
+app.include_router(profile.router)
 
 
 @app.get("/health")

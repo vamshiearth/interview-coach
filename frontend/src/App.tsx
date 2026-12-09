@@ -8,6 +8,9 @@ import Dashboard from "./pages/Dashboard";
 import Practice from "./pages/Practice";
 import History from "./pages/History";
 import Progress from "./pages/Progress";
+import RealInterview from "./pages/RealInterview";
+import Profile from "./pages/Profile";
+import Landing from "./pages/Landing";
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
   if (!getToken()) {
@@ -52,6 +55,8 @@ function Layout({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/history">History</NavLink>
             <NavLink to="/progress">Progress</NavLink>
+            <NavLink to="/interview">Real Interview</NavLink>
+            <NavLink to="/profile">Profile</NavLink>
           </nav>
           <div className="nav-user">
             {user && <span className="user-email">{user.email}</span>}
@@ -86,9 +91,13 @@ export default function App() {
       <Route
         path="/"
         element={
-          <ProtectedPage>
-            <Dashboard />
-          </ProtectedPage>
+          getToken() ? (
+            <ProtectedPage>
+              <Dashboard />
+            </ProtectedPage>
+          ) : (
+            <Landing />
+          )
         }
       />
       <Route
@@ -120,6 +129,22 @@ export default function App() {
         element={
           <ProtectedPage>
             <Progress />
+          </ProtectedPage>
+        }
+      />
+      <Route
+        path="/interview"
+        element={
+          <ProtectedPage>
+            <RealInterview />
+          </ProtectedPage>
+        }
+      />
+      <Route
+        path="/profile"
+        element={
+          <ProtectedPage>
+            <Profile />
           </ProtectedPage>
         }
       />

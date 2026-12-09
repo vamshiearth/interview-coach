@@ -1,4 +1,14 @@
-EXPECTED_TOPICS = {"Java", "DSA", "SQL", "Spring Boot", "Kafka", "Redis", "System Design"}
+EXPECTED_TOPICS = {
+    "Java",
+    "DSA",
+    "SQL",
+    "Spring Boot",
+    "Kafka",
+    "Redis",
+    "System Design",
+    "HR Introduction",
+    "Closing",
+}
 
 
 def test_question_bank_is_seeded(client, auth_headers):
