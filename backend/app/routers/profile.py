@@ -204,6 +204,7 @@ def get_profile_summary(
     strongest_avg = None
     weakest_avg = None
     for topic, attempts, avg in topic_rows:
+        avg = float(avg)  # Postgres avg() returns Decimal; SQLite returns float
         total_attempts += attempts
         total_score += avg * attempts
         # Rows arrive alphabetically, so strict comparisons keep the first
