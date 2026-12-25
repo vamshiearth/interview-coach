@@ -122,9 +122,11 @@ All configuration is via environment variables (see `.env.example`):
 | --- | --- | --- |
 | `DATABASE_URL` | SQLAlchemy database URL | local PostgreSQL (see docker-compose) |
 | `JWT_SECRET` | Secret for signing JWTs | `dev-only-change-me` — always override outside local dev |
+| `JWT_EXPIRE_MINUTES` | How long a login lasts | `720` (12 hours) |
 | `LLM_API_KEY` | Enables AI scoring when set | empty (rubric scoring) |
 | `LLM_MODEL` | Model name for the chat endpoint | `gpt-4o-mini` |
 | `LLM_BASE_URL` | OpenAI-compatible API base URL | `https://api.openai.com/v1` |
+| `LLM_TIMEOUT_SECONDS` | How long to wait for the model before using the rubric | `20` |
 
 ## Tests
 
@@ -134,7 +136,7 @@ pip install -r requirements.txt
 python -m pytest tests -q
 ```
 
-The suite (42 tests) covers the auth flow (register/login/me, duplicate and wrong-password rejection, token enforcement), question listing and filters, attempt submission with deterministic rubric scoring, per-user attempt privacy, history/progress aggregation, the full interview flow (start/answer/round progression, round-summary mistakes & improvements math, standalone single-round sessions, session privacy, abandon), profile aggregation mixing full-interview and standalone round runs, and resume upload (validation, snapshot extraction from a fixture PDF, personalized question generation, cross-user privacy). Tests run against SQLite with the LLM disabled, so scoring assertions are fully deterministic.
+The suite (49 tests) covers the auth flow (register/login/me, duplicate and wrong-password rejection, token enforcement), question listing and filters, attempt submission with deterministic rubric scoring, per-user attempt privacy, history/progress aggregation, the full interview flow (start/answer/round progression, round-summary mistakes & improvements math, standalone single-round sessions, session privacy, abandon), profile aggregation mixing full-interview and standalone round runs, and resume upload (validation, snapshot extraction from a fixture PDF, personalized question generation, cross-user privacy). It also covers the AI scoring path with a fake provider: valid replies, rate limits, timeouts and malformed replies, each falling back to the rubric and logging why. Tests run against SQLite and make no network calls.
 
 ## Deployment notes
 

@@ -10,10 +10,13 @@ then falls back to deterministic rubric scoring.
 from __future__ import annotations
 
 import json
+import logging
 
 import httpx
 
 from ..config import settings
+
+_log = logging.getLogger("interview_coach.scoring")
 
 _SYSTEM_PROMPT = (
     "You are a strict but fair technical interviewer. You score a candidate's "
@@ -53,14 +56,22 @@ def score_with_llm(question_prompt: str, answer_text: str, rubric: list[dict]) -
     headers = {"Authorization": f"Bearer {settings.llm_api_key}"}
 
     try:
-        with httpx.Client(timeout=45.0) as client:
+        with httpx.Client(timeout=settings.llm_timeout_seconds) as client:
             response = client.post(url, json=payload, headers=headers)
             response.raise_for_status()
         content = response.json()["choices"][0]["message"]["content"]
         parsed = json.loads(content)
         hit_indices = {int(i) for i in parsed["hit_indices"]}
         feedback = str(parsed["feedback"]).strip()
-    except Exception:
+    except httpx.HTTPStatusError as exc:
+        # Never log the response body, the prompt or the key.
+        _log.warning("llm_scoring_failed reason=http_error status=%s", exc.response.status_code)
+        return None
+    except httpx.HTTPError as exc:
+        _log.warning("llm_scoring_failed reason=transport_error kind=%s", type(exc).__name__)
+        return None
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        _log.warning("llm_scoring_failed reason=invalid_response kind=%s", type(exc).__name__)
         return None
 
     hit = [item["point"] for i, item in enumerate(rubric) if i in hit_indices]
