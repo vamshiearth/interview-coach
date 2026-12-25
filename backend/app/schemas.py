@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 # Email is kept as a plain `str` (with a light format check in the auth
 # router) to avoid pulling in the email-validator dependency.
@@ -22,8 +22,7 @@ class UserOut(BaseModel):
     email: str
     name: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AuthResponse(BaseModel):
@@ -38,8 +37,7 @@ class QuestionSummary(BaseModel):
     difficulty: str
     prompt: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TopicOut(BaseModel):
@@ -66,8 +64,7 @@ class AttemptResult(BaseModel):
     scoring_mode: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 class AttemptListItem(BaseModel):

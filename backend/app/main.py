@@ -1,8 +1,10 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .config import DEFAULT_JWT_SECRET, settings
 from .database import Base, SessionLocal, engine
 from .routers import attempts, auth, interviews, profile, progress, questions
 from .seed import seed_database
@@ -10,6 +12,10 @@ from .seed import seed_database
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.jwt_secret == DEFAULT_JWT_SECRET:
+        logging.getLogger("interview_coach").warning(
+            "JWT_SECRET is the public default. Set a private value before deploying."
+        )
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
